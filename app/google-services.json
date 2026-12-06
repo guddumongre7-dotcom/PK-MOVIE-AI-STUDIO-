@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "404321719362",
+    "project_id": "pk-movie-ai-studio",
+    "storage_bucket": "pk-movie-ai-studio.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:404321719362:android:b164d5870c52343c09c9db",
+        "android_client_info": {
+          "package_name": "com.pk.movieaistudio"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAhhOQjgBzDf951CSbkREsr2MQALJ4sVEk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
