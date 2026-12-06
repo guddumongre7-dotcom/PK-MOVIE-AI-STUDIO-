@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: pk-movie-ai-studio-api
+    runtime: python
+    plan: free
+    buildCommand: pip install -r backend/requirements.txt
+    startCommand: gunicorn --chdir backend app:app --bind 0.0.0.0:$PORT
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: BACKEND_ACCESS_TOKEN
+        sync: false
+      - key: AI_PROVIDER_API_KEY
+        sync: false
+      - key: AI_BASE_URL
+        sync: false
+      - key: AI_MODEL
+        sync: false
