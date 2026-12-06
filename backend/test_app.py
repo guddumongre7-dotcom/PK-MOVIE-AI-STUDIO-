@@ -89,3 +89,71 @@ def test_prompt_too_long(client):
         json={"mode": "story", "prompt": "A" * 6001}
     )
     assert response.status_code == 413
+
+
+def test_lyrics_generation_success(client, monkeypatch):
+    import app as backend
+
+    monkeypatch.setenv("AI_PROVIDER_API_KEY", "test-key")
+    monkeypatch.setenv("AI_BASE_URL", "https://example.test/v1")
+    monkeypatch.setenv("AI_MODEL", "test-model")
+
+    class FakeResponse:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {
+                "choices": [{
+                    "message": {"content": "Original test song lyrics"}
+                }]
+            }
+
+    def fake_post(*args, **kwargs):
+        assert args[0] == "https://example.test/v1/chat/completions"
+        assert kwargs["json"]["model"] == "test-model"
+        return FakeResponse()
+
+    monkeypatch.setattr(backend.requests, "post", fake_post)
+
+    response = client.post(
+        "/api/v1/generate/text",
+        headers={"Authorization": "Bearer test-access-token"},
+        json={"mode": "lyrics", "prompt": "Write an original song"}
+    )
+
+    assert response.status_code == 200
+    assert response.get_json()["text"] == "Original test song lyrics"
+
+
+def test_story_generation_success(client, monkeypatch):
+    import app as backend
+
+    monkeypatch.setenv("AI_PROVIDER_API_KEY", "test-key")
+    monkeypatch.setenv("AI_BASE_URL", "https://example.test/v1")
+    monkeypatch.setenv("AI_MODEL", "test-model")
+
+    class FakeResponse:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {
+                "choices": [{
+                    "message": {"content": "An original fictional story"}
+                }]
+            }
+
+    monkeypatch.setattr(
+        backend.requests, "post",
+        lambda *args, **kwargs: FakeResponse()
+    )
+
+    response = client.post(
+        "/api/v1/generate/text",
+        headers={"Authorization": "Bearer test-access-token"},
+        json={"mode": "story", "prompt": "Write a mystery story"}
+    )
+
+    assert response.status_code == 200
+    assert response.get_json()["text"] == "An original fictional story"
