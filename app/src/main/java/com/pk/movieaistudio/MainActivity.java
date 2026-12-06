@@ -9,16 +9,26 @@ import android.graphics.Color;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.*;
+import android.media.MediaPlayer;
+import java.io.*;
+import android.provider.OpenableColumns;
+import com.arthenica.ffmpegkit.FFmpegKit;
+import com.arthenica.ffmpegkit.ReturnCode;
 
 public class MainActivity extends Activity {
+
     private TextView status;
-    private Uri audioUri;
-    private Uri videoUri;
+    private Uri audioUri, videoUri;
+    private File convertedFile;
+    private MediaPlayer player;
+
     private static final int PICK_AUDIO = 101;
     private static final int PICK_VIDEO = 102;
+    private static final int SAVE_AUDIO = 103;
 
-    private int gold = Color.rgb(218, 178, 92);
+    private int gold = Color.rgb(218,178,92);
     private LinearLayout root;
+    private boolean processing = false;
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -30,8 +40,8 @@ public class MainActivity extends Activity {
         ScrollView scroll = new ScrollView(this);
         root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(24, 32, 24, 32);
-        root.setBackgroundColor(Color.rgb(13, 13, 17));
+        root.setPadding(24,32,24,32);
+        root.setBackgroundColor(Color.rgb(13,13,17));
         scroll.addView(root);
         setContentView(scroll);
 
@@ -40,79 +50,73 @@ public class MainActivity extends Activity {
         title.setTextColor(gold);
         title.setTextSize(27);
         title.setGravity(Gravity.CENTER);
-        title.setPadding(0, 18, 0, 8);
+        title.setPadding(0,18,0,8);
         root.addView(title);
 
         TextView subtitle = new TextView(this);
-        subtitle.setText("CINEMATIC VIDEO CREATOR");
+        subtitle.setText("CINEMATIC VIDEO & MUSIC CREATOR");
         subtitle.setTextColor(Color.LTGRAY);
         subtitle.setTextSize(12);
         subtitle.setGravity(Gravity.CENTER);
-        subtitle.setPadding(0, 0, 0, 28);
+        subtitle.setPadding(0,0,0,25);
         root.addView(subtitle);
 
-        addButton("SELECT MUSIC / AUDIO", v -> pick(PICK_AUDIO));
-        addButton("SELECT VIDEO CLIP", v -> pick(PICK_VIDEO));
+        heading("VIDEO CREATOR");
+        addButton("SELECT MUSIC / AUDIO",v -> pick(PICK_AUDIO));
+        addButton("SELECT VIDEO CLIP",v -> pick(PICK_VIDEO));
+        addButton("CHECK SELECTED FILES",v -> showFiles());
 
-        TextView planTitle = new TextView(this);
-        planTitle.setText("ROMANTIC VIDEO STORYBOARD");
-        planTitle.setTextColor(gold);
-        planTitle.setTextSize(18);
-        planTitle.setPadding(0, 28, 0, 12);
-        root.addView(planTitle);
+        heading("MUSIC CONVERSION STUDIO");
+        addButton("SLOWED + REVERB",v -> convert("slowed"));
+        addButton("LO-FI VERSION",v -> convert("lofi"));
+        addButton("NIGHTCORE VERSION",v -> convert("nightcore"));
+        addButton("CINEMATIC AUDIO",v -> convert("cinematic"));
+        addButton("ORIGINAL MP3",v -> convert("original"));
 
-        String[] scenes = {
-            "01  Opening — cinematic wide shot",
-            "02  Couple meeting — warm sunset",
-            "03  Romantic walk — slow motion",
-            "04  Close-up — emotional expression",
-            "05  Beautiful location — establishing shot",
-            "06  Together — dreamy atmosphere",
-            "07  Music highlight — visual transition",
-            "08  Emotional climax — cinematic shot",
-            "09  Ending — fade out with title"
-        };
-
-        for (String scene : scenes) {
-            TextView item = new TextView(this);
-            item.setText(scene);
-            item.setTextColor(Color.WHITE);
-            item.setTextSize(14);
-            item.setPadding(14, 13, 10, 13);
-            root.addView(item);
-        }
-
-        addButton("CHECK SELECTED FILES", v -> showFiles());
+        addButton("PREVIEW CONVERTED AUDIO",v -> preview());
+        addButton("SAVE CONVERTED MP3",v -> saveAudio());
 
         status = new TextView(this);
         status.setText("Welcome! Select your music and video.");
         status.setTextColor(gold);
         status.setTextSize(14);
-        status.setPadding(4, 22, 4, 20);
+        status.setPadding(4,24,4,20);
         root.addView(status);
 
         TextView note = new TextView(this);
-        note.setText("Version 1.0 • AI generation and final video export are not connected yet.");
+        note.setText(
+            "Music Studio v1.1\n" +
+            "Audio conversion runs on your phone.\n" +
+            "AI video generation and final video export are separate features."
+        );
         note.setTextColor(Color.GRAY);
         note.setTextSize(11);
-        note.setPadding(4, 20, 4, 12);
+        note.setPadding(4,20,4,12);
         root.addView(note);
     }
 
-    private void addButton(String text, View.OnClickListener listener) {
-        Button button = new Button(this);
-        button.setText(text);
-        button.setTextColor(Color.BLACK);
-        button.setTextSize(13);
-        button.setBackgroundTintList(
+    private void heading(String text) {
+        TextView t = new TextView(this);
+        t.setText(text);
+        t.setTextColor(gold);
+        t.setTextSize(18);
+        t.setPadding(0,25,0,10);
+        root.addView(t);
+    }
+
+    private void addButton(String text,View.OnClickListener listener) {
+        Button b = new Button(this);
+        b.setText(text);
+        b.setTextColor(Color.BLACK);
+        b.setTextSize(13);
+        b.setBackgroundTintList(
             android.content.res.ColorStateList.valueOf(gold)
         );
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-            -1, -2
-        );
-        params.setMargins(0, 9, 0, 9);
-        root.addView(button, params);
-        button.setOnClickListener(listener);
+        LinearLayout.LayoutParams p =
+            new LinearLayout.LayoutParams(-1,-2);
+        p.setMargins(0,8,0,8);
+        root.addView(b,p);
+        b.setOnClickListener(listener);
     }
 
     private void pick(int type) {
@@ -120,44 +124,260 @@ public class MainActivity extends Activity {
         intent.addCategory(Intent.CATEGORY_OPENABLE);
         intent.setType(type == PICK_AUDIO ? "audio/*" : "video/*");
         try {
-            startActivityForResult(intent, type);
-        } catch (Exception e) {
-            status.setText("File picker could not open: " + e.getMessage());
+            startActivityForResult(intent,type);
+        } catch(Exception e) {
+            status.setText("Picker error: " + e.getMessage());
         }
     }
 
     @Override
-    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-        if (resultCode != RESULT_OK || data == null || data.getData() == null) {
+    protected void onActivityResult(
+        int requestCode,int resultCode,Intent data
+    ) {
+        super.onActivityResult(requestCode,resultCode,data);
+
+        if(resultCode != RESULT_OK || data == null ||
+           data.getData() == null) return;
+
+        Uri uri = data.getData();
+
+        if(requestCode == SAVE_AUDIO) {
+            saveFile(uri);
             return;
         }
 
-        Uri uri = data.getData();
         try {
             getContentResolver().takePersistableUriPermission(
-                uri, Intent.FLAG_GRANT_READ_URI_PERMISSION
+                uri,Intent.FLAG_GRANT_READ_URI_PERMISSION
             );
-        } catch (Exception ignored) {
-            // Some document providers do not offer persistent permission.
-        }
+        } catch(Exception ignored) {}
 
-        if (requestCode == PICK_AUDIO) {
+        if(requestCode == PICK_AUDIO) {
             audioUri = uri;
             status.setText("Audio selected successfully.");
-        } else if (requestCode == PICK_VIDEO) {
+        } else if(requestCode == PICK_VIDEO) {
             videoUri = uri;
             status.setText("Video selected successfully.");
         }
     }
 
+    private void convert(String mode) {
+        if(audioUri == null) {
+            status.setText("Please select an audio file first.");
+            return;
+        }
+
+        if(processing) {
+            status.setText("Another conversion is running.");
+            return;
+        }
+
+        processing = true;
+        status.setText("Preparing " + mode + " conversion...");
+
+        new Thread(() -> {
+            try {
+                File input = new File(getCacheDir(),"music_input");
+                File output = new File(
+                    getCacheDir(),"converted_" + mode + ".mp3"
+                );
+
+                try(InputStream in =
+                    getContentResolver().openInputStream(audioUri);
+                    FileOutputStream out = new FileOutputStream(input)) {
+
+                    if(in == null) throw new Exception("Cannot read audio");
+
+                    byte[] buffer = new byte[65536];
+                    int n;
+                    while((n = in.read(buffer)) != -1) {
+                        out.write(buffer,0,n);
+                    }
+                }
+
+                output.delete();
+
+                String filter;
+                String sampleRate = "44100";
+
+                switch(mode) {
+                    case "slowed":
+                        filter = "atempo=0.82,aecho=0.8:0.88:80:0.35";
+                        break;
+
+                    case "lofi":
+                        filter = "highpass=f=120,lowpass=f=6500," +
+                            "aecho=0.8:0.7:35:0.15";
+                        sampleRate = "32000";
+                        break;
+
+                    case "nightcore":
+                        filter = "aresample=44100," +
+                            "asetrate=50715,aresample=44100";
+                        break;
+
+                    case "cinematic":
+                        filter = "acompressor=threshold=0.125:ratio=2," +
+                            "aecho=0.8:0.88:650:0.25";
+                        break;
+
+                    default:
+                        filter = "anull";
+                        break;
+                }
+
+                String command =
+                    "-y -i " + quote(input.getAbsolutePath()) +
+                    " -vn -af " + quote(filter) +
+                    " -ar " + sampleRate +
+                    " -c:a libmp3lame -b:a 192k " +
+                    quote(output.getAbsolutePath());
+
+                runOnUiThread(() ->
+                    status.setText("Converting audio: " + mode)
+                );
+
+                FFmpegKit.executeAsync(command,session -> {
+                    runOnUiThread(() -> {
+                        processing = false;
+
+                        if(ReturnCode.isSuccess(
+                            session.getReturnCode()
+                        ) && output.exists() && output.length() > 0) {
+
+                            convertedFile = output;
+                            status.setText(
+                                "Conversion successful!\n" +
+                                "Mode: " + mode +
+                                "\nSize: " + output.length()/1024 +
+                                " KB\nNow Preview or Save MP3."
+                            );
+                        } else {
+                            status.setText(
+                                "Conversion failed. Check audio format " +
+                                "or FFmpeg logs."
+                            );
+                            new AlertDialog.Builder(this)
+                                .setTitle("Conversion Error")
+                                .setMessage(
+                                    session.getFailStackTrace() == null
+                                    ? "FFmpeg could not process this file."
+                                    : session.getFailStackTrace()
+                                )
+                                .setPositiveButton("OK",null)
+                                .show();
+                        }
+                    });
+                });
+
+            } catch(Exception e) {
+                runOnUiThread(() -> {
+                    processing = false;
+                    status.setText("Error: " + e.getMessage());
+                });
+            }
+        }).start();
+    }
+
+    private String quote(String path) {
+        return "\"" + path.replace("\"","\\\"") + "\"";
+    }
+
+    private void preview() {
+        if(convertedFile == null || !convertedFile.exists()) {
+            status.setText("Convert audio first.");
+            return;
+        }
+
+        try {
+            if(player != null) {
+                player.release();
+                player = null;
+            }
+
+            player = new MediaPlayer();
+            player.setDataSource(convertedFile.getAbsolutePath());
+
+            player.setOnPreparedListener(mp -> {
+                mp.start();
+                status.setText("Playing converted audio...");
+            });
+
+            player.setOnCompletionListener(mp ->
+                status.setText("Preview completed.")
+            );
+
+            player.prepareAsync();
+
+        } catch(Exception e) {
+            status.setText("Preview error: " + e.getMessage());
+        }
+    }
+
+    private void saveAudio() {
+        if(convertedFile == null || !convertedFile.exists()) {
+            status.setText("Convert audio first.");
+            return;
+        }
+
+        Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("audio/mpeg");
+        intent.putExtra(
+            Intent.EXTRA_TITLE,
+            "PK_Music_Converted.mp3"
+        );
+
+        startActivityForResult(intent,SAVE_AUDIO);
+    }
+
+    private void saveFile(Uri destination) {
+        if(convertedFile == null || !convertedFile.exists()) return;
+
+        new Thread(() -> {
+            try(InputStream in = new FileInputStream(convertedFile);
+                OutputStream out =
+                    getContentResolver().openOutputStream(destination)) {
+
+                if(out == null) throw new Exception("Cannot save file");
+
+                byte[] buffer = new byte[65536];
+                int n;
+                while((n = in.read(buffer)) != -1) {
+                    out.write(buffer,0,n);
+                }
+
+                runOnUiThread(() ->
+                    status.setText("MP3 saved successfully!")
+                );
+
+            } catch(Exception e) {
+                runOnUiThread(() ->
+                    status.setText("Save error: " + e.getMessage())
+                );
+            }
+        }).start();
+    }
+
     private void showFiles() {
         String audio = audioUri == null ? "Not selected" : "Selected";
         String video = videoUri == null ? "Not selected" : "Selected";
+
         new AlertDialog.Builder(this)
             .setTitle("Selected Files")
-            .setMessage("Audio: " + audio + "\nVideo: " + video)
-            .setPositiveButton("OK", null)
+            .setMessage(
+                "Audio: " + audio + "\nVideo: " + video
+            )
+            .setPositiveButton("OK",null)
             .show();
+    }
+
+    @Override
+    protected void onDestroy() {
+        if(player != null) {
+            player.release();
+            player = null;
+        }
+        super.onDestroy();
     }
 }
