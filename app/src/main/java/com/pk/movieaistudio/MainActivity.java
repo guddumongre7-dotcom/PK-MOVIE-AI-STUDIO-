@@ -36,87 +36,246 @@ public class MainActivity extends Activity {
         buildScreen();
     }
 
+
     private void buildScreen() {
         ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
+        scroll.setBackgroundColor(Color.rgb(10, 10, 13));
+
         root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(24,32,24,32);
-        root.setBackgroundColor(Color.rgb(13,13,17));
+        root.setPadding(22, 25, 22, 30);
+        root.setBackgroundColor(Color.rgb(10, 10, 13));
         scroll.addView(root);
         setContentView(scroll);
 
-        TextView title = new TextView(this);
-        title.setText("PK MOVIE AI STUDIO");
-        title.setTextColor(gold);
-        title.setTextSize(27);
+        // PREMIUM BRAND HEADER
+        TextView brand = makeText("PK", 34, gold);
+        brand.setGravity(Gravity.CENTER);
+        brand.setTypeface(null, android.graphics.Typeface.BOLD);
+        root.addView(brand);
+
+        TextView title = makeText("MOVIE AI STUDIO", 23, Color.WHITE);
         title.setGravity(Gravity.CENTER);
-        title.setPadding(0,18,0,8);
+        title.setTypeface(null, android.graphics.Typeface.BOLD);
         root.addView(title);
 
-        TextView subtitle = new TextView(this);
-        subtitle.setText("CINEMATIC VIDEO & MUSIC CREATOR");
-        subtitle.setTextColor(Color.LTGRAY);
-        subtitle.setTextSize(12);
+        TextView subtitle = makeText(
+            "YOUR PERSONAL CINEMATIC CREATION STUDIO",
+            10, Color.LTGRAY
+        );
         subtitle.setGravity(Gravity.CENTER);
-        subtitle.setPadding(0,0,0,25);
+        subtitle.setPadding(0, 5, 0, 22);
         root.addView(subtitle);
 
-        heading("VIDEO CREATOR");
-        addButton("SELECT MUSIC / AUDIO",v -> pick(PICK_AUDIO));
-        addButton("SELECT VIDEO CLIP",v -> pick(PICK_VIDEO));
-        addButton("CHECK SELECTED FILES",v -> showFiles());
+        // HERO PANEL
+        LinearLayout hero = createPanel();
 
-        heading("MUSIC CONVERSION STUDIO");
-        addButton("SLOWED + REVERB",v -> convert("slowed"));
-        addButton("LO-FI VERSION",v -> convert("lofi"));
-        addButton("NIGHTCORE VERSION",v -> convert("nightcore"));
-        addButton("CINEMATIC AUDIO",v -> convert("cinematic"));
-        addButton("ORIGINAL MP3",v -> convert("original"));
+        TextView tag = makeText("PREMIUM CREATOR EDITION", 10, gold);
+        hero.addView(tag);
 
-        addButton("PREVIEW CONVERTED AUDIO",v -> preview());
-        addButton("SAVE CONVERTED MP3",v -> saveAudio());
-
-        status = new TextView(this);
-        status.setText("Welcome! Select your music and video.");
-        status.setTextColor(gold);
-        status.setTextSize(14);
-        status.setPadding(4,24,4,20);
-        root.addView(status);
-
-        TextView note = new TextView(this);
-        note.setText(
-            "Music Studio v1.1\n" +
-            "Audio conversion runs on your phone.\n" +
-            "AI video generation and final video export are separate features."
+        TextView heroTitle = makeText(
+            "CREATE. DESIGN. INSPIRE.", 22, Color.WHITE
         );
-        note.setTextColor(Color.GRAY);
-        note.setTextSize(11);
-        note.setPadding(4,20,4,12);
-        root.addView(note);
+        heroTitle.setTypeface(null, android.graphics.Typeface.BOLD);
+        heroTitle.setPadding(0, 12, 0, 5);
+        hero.addView(heroTitle);
+
+        TextView heroDesc = makeText(
+            "Music and cinematic video creation,\nall in one creative workspace.",
+            13, Color.LTGRAY
+        );
+        hero.addView(heroDesc);
+
+        // VIDEO CREATOR
+        LinearLayout videoPanel = createPanel();
+        videoPanel.setTag("video_panel");
+
+        addPanelTitle(videoPanel, "01  VIDEO CREATOR",
+            "Choose your music and video clips");
+
+        addButtonTo(videoPanel, "SELECT MUSIC / AUDIO",
+            v -> pick(PICK_AUDIO));
+
+        addButtonTo(videoPanel, "SELECT VIDEO CLIP",
+            v -> pick(PICK_VIDEO));
+
+        addButtonTo(videoPanel, "CHECK SELECTED FILES",
+            v -> showFiles());
+
+        // MUSIC STUDIO
+        LinearLayout musicPanel = createPanel();
+        musicPanel.setTag("music_panel");
+
+        addPanelTitle(musicPanel, "02  MUSIC STUDIO",
+            "Transform your audio with creative effects");
+
+        addButtonTo(musicPanel, "SLOWED + REVERB",
+            v -> convert("slowed"));
+
+        addButtonTo(musicPanel, "LO-FI VERSION",
+            v -> convert("lofi"));
+
+        addButtonTo(musicPanel, "NIGHTCORE VERSION",
+            v -> convert("nightcore"));
+
+        addButtonTo(musicPanel, "CINEMATIC AUDIO",
+            v -> convert("cinematic"));
+
+        addButtonTo(musicPanel, "ORIGINAL MP3",
+            v -> convert("original"));
+
+        addButtonTo(musicPanel, "PREVIEW CONVERTED AUDIO",
+            v -> preview());
+
+        addButtonTo(musicPanel, "SAVE CONVERTED MP3",
+            v -> saveAudio());
+
+        // STATUS PANEL
+        LinearLayout statusPanel = createPanel();
+
+        addPanelTitle(statusPanel, "STUDIO STATUS",
+            "Your current creation activity");
+
+        status = makeText(
+            "Welcome to PK Movie AI Studio.\nSelect music to get started.",
+            13, gold
+        );
+        status.setPadding(0, 12, 0, 8);
+        statusPanel.addView(status);
+
+        // NAVIGATION
+        LinearLayout nav = new LinearLayout(this);
+        nav.setOrientation(LinearLayout.HORIZONTAL);
+        nav.setGravity(Gravity.CENTER);
+        nav.setPadding(0, 16, 0, 10);
+        root.addView(nav);
+
+        addNavButton(nav, "HOME",
+            v -> scroll.smoothScrollTo(0, 0));
+
+        addNavButton(nav, "VIDEO",
+            v -> scroll.post(() -> scroll.smoothScrollTo(
+                0, videoPanel.getTop())));
+
+        addNavButton(nav, "STUDIO",
+            v -> scroll.post(() -> scroll.smoothScrollTo(
+                0, musicPanel.getTop())));
+
+        TextView footer = makeText(
+            "PK MOVIE AI STUDIO  |  VERSION 1.1",
+            10, Color.GRAY
+        );
+        footer.setGravity(Gravity.CENTER);
+        footer.setPadding(0, 15, 0, 5);
+        root.addView(footer);
     }
 
-    private void heading(String text) {
+    private TextView makeText(String value, int size, int color) {
         TextView t = new TextView(this);
-        t.setText(text);
-        t.setTextColor(gold);
-        t.setTextSize(18);
-        t.setPadding(0,25,0,10);
-        root.addView(t);
+        t.setText(value);
+        t.setTextSize(size);
+        t.setTextColor(color);
+        return t;
     }
 
-    private void addButton(String text,View.OnClickListener listener) {
+    private LinearLayout createPanel() {
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setPadding(18, 18, 18, 18);
+
+        android.graphics.drawable.GradientDrawable bg =
+            new android.graphics.drawable.GradientDrawable();
+
+        bg.setColor(Color.rgb(23, 23, 29));
+        bg.setCornerRadius(22);
+        bg.setStroke(1, Color.rgb(105, 83, 43));
+
+        panel.setBackground(bg);
+        panel.setElevation(5);
+
+        LinearLayout.LayoutParams params =
+            new LinearLayout.LayoutParams(-1, -2);
+        params.setMargins(0, 10, 0, 12);
+        root.addView(panel, params);
+
+        return panel;
+    }
+
+    private void addPanelTitle(
+        LinearLayout panel, String title, String description
+    ) {
+        TextView heading = makeText(title, 17, gold);
+        heading.setTypeface(null, android.graphics.Typeface.BOLD);
+        panel.addView(heading);
+
+        TextView desc = makeText(description, 11, Color.LTGRAY);
+        desc.setPadding(0, 5, 0, 12);
+        panel.addView(desc);
+    }
+
+    private void addButtonTo(
+        LinearLayout parent, String text,
+        View.OnClickListener listener
+    ) {
         Button b = new Button(this);
         b.setText(text);
         b.setTextColor(Color.BLACK);
-        b.setTextSize(13);
-        b.setBackgroundTintList(
-            android.content.res.ColorStateList.valueOf(gold)
-        );
-        LinearLayout.LayoutParams p =
-            new LinearLayout.LayoutParams(-1,-2);
-        p.setMargins(0,8,0,8);
-        root.addView(b,p);
+        b.setTextSize(12);
+        b.setTypeface(null, android.graphics.Typeface.BOLD);
+        b.setAllCaps(false);
+
+        android.graphics.drawable.GradientDrawable bg =
+            new android.graphics.drawable.GradientDrawable();
+
+        bg.setColor(gold);
+        bg.setCornerRadius(14);
+        b.setBackground(bg);
+
+        LinearLayout.LayoutParams params =
+            new LinearLayout.LayoutParams(-1, -2);
+        params.setMargins(0, 6, 0, 6);
+
+        parent.addView(b, params);
         b.setOnClickListener(listener);
+    }
+
+    private void addNavButton(
+        LinearLayout parent, String text,
+        View.OnClickListener listener
+    ) {
+        Button b = new Button(this);
+        b.setText(text);
+        b.setTextSize(10);
+        b.setTextColor(gold);
+        b.setAllCaps(false);
+
+        android.graphics.drawable.GradientDrawable bg =
+            new android.graphics.drawable.GradientDrawable();
+
+        bg.setColor(Color.rgb(30, 28, 25));
+        bg.setCornerRadius(12);
+        bg.setStroke(1, gold);
+        b.setBackground(bg);
+
+        LinearLayout.LayoutParams params =
+            new LinearLayout.LayoutParams(0, -2, 1);
+        params.setMargins(3, 0, 3, 0);
+
+        parent.addView(b, params);
+        b.setOnClickListener(listener);
+    }
+
+    private void heading(String text) {
+        TextView t = makeText(text, 18, gold);
+        t.setPadding(0, 25, 0, 10);
+        root.addView(t);
+    }
+
+    private void addButton(
+        String text, View.OnClickListener listener
+    ) {
+        addButtonTo(root, text, listener);
     }
 
     private void pick(int type) {
