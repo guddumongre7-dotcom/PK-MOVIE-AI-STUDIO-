@@ -109,7 +109,7 @@ def generate_text():
                 ],
                 "temperature": 0.8
             },
-            timeout=(10, 90)
+            timeout=(10, 55)
         )
         response.raise_for_status()
         data = response.json()
